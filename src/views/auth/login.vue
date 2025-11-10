@@ -1,84 +1,111 @@
-<template>
-  <div style="max-width: 420px; margin: 32px auto">
-    <div
-      style="
-        background: #fff;
-        border: 1px solid #e5e7eb;
-        border-radius: 12px;
-        padding: 20px;
-      "
-    >
-      <h1 style="font-size: 20px; margin-bottom: 12px">Login</h1>
-      <form @submit.prevent="submit">
-        <label class="field">
-          <span>Email</span>
-          <input v-model="form.email" type="email" required />
-        </label>
-
-        <label class="field">
-          <span>Password</span>
-          <input v-model="form.password" type="password" required />
-        </label>
-
-        <button :disabled="auth.loading" class="btn">
-          {{ auth.loading ? "Signing in…" : "Sign in" }}
-        </button>
-
-        <p v-if="auth.error" style="margin-top: 10px; color: #b91c1c">
-          {{ auth.error }}
-        </p>
-      </form>
-    </div>
-  </div>
-</template>
-
 <script setup>
-import { reactive } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { useAuthStore } from "@/stores/auth";
+import { reactive, ref, computed } from "vue"
+import { useRoute, useRouter } from "vue-router"
+import { useAuthStore } from "@/stores/auth"
 
-const auth = useAuthStore();
-const router = useRouter();
-const route = useRoute();
+const router = useRouter()
+const route = useRoute()
+const auth = useAuthStore()
 
-const form = reactive({ email: "", password: "" });
+const form = reactive({ email: "", password: "" })
+const showPass = ref(false)
+const localErrors = ref({}) // untuk jaga-jaga kalau login lempar 422
+
+const canSubmit = computed(() => form.email && form.password && !auth.loading)
 
 async function submit() {
+  localErrors.value = {}
   try {
-    await auth.login(form);
-    const redirect = route.query.redirect || "/";
-    router.replace(redirect);
-  } catch {
-    // error surfaced in auth.error
+    await auth.login(form) // asumsi sudah ada di store
+    const redirect = route.query.redirect || { name: "home" }
+    router.replace(redirect)
+  } catch (err) {
+    // Jika store tidak mengisi auth.error dengan 422 detail:
+    const resp = err?.response
+    if (resp?.status === 422) {
+      localErrors.value = resp.data?.errors || {}
+    }
   }
 }
 </script>
 
+<template>
+  <div class="container py-5">
+    <div class="row justify-content-center">
+      <div class="col-md-6 col-lg-4">
+        <div class="card shadow-sm border-0 rounded-4">
+          <div class="card-body p-4">
+            <div class="d-flex align-items-center mb-3">
+              <div class="brand-pill me-2">UTS</div>
+              <h5 class="mb-0 fw-semibold">Masuk ke Akun</h5>
+            </div>
+
+            <form @submit.prevent="submit" novalidate>
+              <div class="mb-3">
+                <label class="form-label">Email</label>
+                <input
+                  v-model="form.email"
+                  type="email"
+                  class="form-control"
+                  placeholder="you@example.com"
+                  required
+                />
+                <div v-if="localErrors.email" class="text-danger small mt-1">
+                  {{ localErrors.email[0] }}
+                </div>
+              </div>
+
+              <div class="mb-2">
+                <label class="form-label">Password</label>
+                <div class="input-group">
+                  <input
+                    :type="showPass ? 'text' : 'password'"
+                    v-model="form.password"
+                    class="form-control"
+                    placeholder="••••••••"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary"
+                    @click="showPass = !showPass"
+                    :aria-pressed="showPass"
+                  >
+                    {{ showPass ? 'Hide' : 'Show' }}
+                  </button>
+                </div>
+                <div v-if="localErrors.password" class="text-danger small mt-1">
+                  {{ localErrors.password[0] }}
+                </div>
+              </div>
+
+              <div v-if="auth.error" class="alert alert-danger py-2 mt-3">
+                {{ auth.error }}
+              </div>
+
+              <button class="btn btn-primary w-100 mt-3" :disabled="!canSubmit">
+                <span v-if="auth.loading" class="spinner-border spinner-border-sm me-2" />
+                {{ auth.loading ? "Signing in…" : "Sign in" }}
+              </button>
+            </form>
+
+            <div class="text-center mt-3">
+              <small class="text-secondary">Belum punya akun?</small>
+              <router-link :to="{ name: 'register' }" class="ms-1">Daftar</router-link>
+            </div>
+          </div>
+        </div>
+        <p class="text-center text-secondary small mt-3 mb-0">© {{ new Date().getFullYear() }} UTS App</p>
+      </div>
+    </div>
+  </div>
+</template>
+
 <style scoped>
-.field {
-  display: block;
-  margin-bottom: 14px;
-}
-.field > span {
-  display: block;
-  font-size: 12px;
-  margin: 0 0 6px 2px;
-  color: #475569;
-}
-.field > input {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  outline: none;
-}
-.btn {
-  width: 100%;
-  padding: 10px 14px;
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-  background: #2563eb;
-  color: #fff;
+.brand-pill{
+  width: 34px;height: 34px;border-radius: 10px;
+  background: linear-gradient(135deg,#6a11cb,#2575fc);
+  color:#fff;display:inline-flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:.9rem;
 }
 </style>
