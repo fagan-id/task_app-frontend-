@@ -127,7 +127,6 @@ onUnmounted(() => window.removeEventListener("scroll", onScroll))
 </script>
 
 <style scoped>
-/* sebelumnya .app-header default-nya transparan */
 .app-header {
   position: sticky;
   top: 0;
