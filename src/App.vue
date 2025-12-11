@@ -21,7 +21,7 @@
         <div id="mainNav" class="collapse navbar-collapse">
           <!-- LEFT -->
           <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-            <!-- <li class="nav-item">
+            <li class="nav-item" v-if="isAuthenticated">
               <router-link
                 :to="{ name: 'orders.index' }"
                 class="nav-link"
@@ -29,7 +29,16 @@
               >
                 Orders
               </router-link>
-            </li> -->
+            </li>
+            <li class="nav-item" v-if="isAuthenticated">
+              <router-link
+                :to="{ name: 'comments.index' }"
+                class="nav-link"
+                :class="{ active: isActive('comments.index') }"
+              >
+                Comments
+              </router-link>
+            </li>
           </ul>
 
           <!-- RIGHT -->
@@ -60,6 +69,11 @@
                 <li>
                   <router-link class="dropdown-item" :to="{ name: 'home' }">
                     Home
+                  </router-link>
+                </li>
+                <li>
+                  <router-link class="dropdown-item" :to="{ name: 'users.edit' }">
+                    Edit Profile
                   </router-link>
                 </li>
                 <li><hr class="dropdown-divider" /></li>

@@ -113,6 +113,12 @@ onMounted(fetchDataOrders)
                     >
                       DELETE
                     </button>
+                    <router-link
+                      :to="{ name: 'comments.index', query: { orderId: order.id } }"
+                      class="btn btn-sm btn-outline-secondary ms-2"
+                    >
+                      COMMENTS
+                    </router-link>
                   </td>
                 </tr>
               </tbody>

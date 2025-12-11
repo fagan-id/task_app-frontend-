@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from "vue"
+import { ref, onMounted } from "vue"
 import { useRouter } from "vue-router"
 import api from "../../api"
 import { useAuthStore } from "@/stores/auth"
@@ -8,7 +8,6 @@ const router = useRouter()
 const auth = useAuthStore()
 
 // state untuk setiap field
-const admin_id = ref("")
 const category_id = ref("")
 const title = ref("")
 const description = ref("")
@@ -18,6 +17,25 @@ const references = ref("")
 const status = ref("pending")
 const errors = ref({})
 
+// list kategori dari backend
+const categories = ref([])
+
+// load kategori saat komponen di-mount
+onMounted(async () => {
+  try {
+    const res = await api.get("/api/category", {
+      headers: {
+        ...(auth.token ? { Authorization: `Bearer ${auth.token}` } : {}),
+      },
+    })
+
+    categories.value = res.data.data || res.data
+    console.log(categories.value)
+  } catch (err) {
+    console.error("Gagal mengambil kategori", err)
+  }
+})
+
 // submit form
 const storeOrder = async () => {
   errors.value = {}
@@ -26,7 +44,6 @@ const storeOrder = async () => {
     await api.post(
       "/api/order",
       {
-        admin_id: admin_id.value,
         category_id: category_id.value,
         title: title.value,
         description: description.value,
@@ -43,7 +60,6 @@ const storeOrder = async () => {
     )
 
     // reset form setelah sukses
-    admin_id.value = ""
     category_id.value = ""
     title.value = ""
     description.value = ""
@@ -76,16 +92,17 @@ const storeOrder = async () => {
 
         <div class="row g-3">
           <div class="col-md-3">
-            <label class="form-label">Admin ID</label>
-            <input v-model="admin_id" class="form-control" placeholder="Admin ID" />
-            <div v-if="errors.admin_id" class="text-danger small">
-              {{ errors.admin_id[0] }}
-            </div>
-          </div>
-
-          <div class="col-md-3">
-            <label class="form-label">Category ID</label>
-            <input v-model="category_id" class="form-control" placeholder="Category ID" />
+            <label class="form-label">Kategori</label>
+            <select v-model="category_id" class="form-select">
+              <option value="" disabled>Pilih kategori</option>
+              <option
+                v-for="cat in categories"
+                :key="cat.id"
+                :value="cat.id"          
+              >
+                {{ cat.name }}           <!-- this is what user sees -->
+              </option>
+            </select>
             <div v-if="errors.category_id" class="text-danger small">
               {{ errors.category_id[0] }}
             </div>

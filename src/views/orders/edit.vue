@@ -8,6 +8,9 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
+// hold categories
+const categories = ref([])
+
 const id = route.params.id
 const loading = ref(true)
 const saving = ref(false)
@@ -15,7 +18,6 @@ const errors = ref({})
 
 // form state
 const form = reactive({
-  admin_id: "",
   category_id: "",
   title: "",
   description: "",
@@ -49,6 +51,20 @@ function fromDatetimeLocalToUtcIso(localStr) {
   return d.toISOString()
 }
 
+// load categories table
+async function loadCategories() {
+  try {
+    const res = await api.get("/api/category", {
+      headers: {
+        ...(auth.token ? { Authorization: `Bearer ${auth.token}` } : {})
+      }
+    })
+    categories.value = res.data.data || res.data
+  } catch (err) {
+    console.error("Gagal memuat kategori", err)
+  }
+}
+
 // --- api ---
 async function loadOrder() {
   loading.value = true
@@ -61,7 +77,6 @@ async function loadOrder() {
     const o = resp?.data // <-- penting: ambil dari resp.data.data
     if (!o) throw new Error("Order tidak ditemukan")
 
-    form.admin_id = o.admin_id ?? ""
     form.category_id = o.category_id ?? ""
     form.title = o.title ?? ""
     form.description = o.description ?? ""
@@ -87,7 +102,6 @@ async function updateOrder() {
     await api.put(
       `/api/order/${id}`,
       {
-        admin_id: form.admin_id,
         category_id: form.category_id,
         title: form.title,
         description: form.description,
@@ -115,8 +129,10 @@ async function updateOrder() {
     saving.value = false
   }
 }
-
-onMounted(loadOrder)
+// on mounted = on loaded jalanin semua ini
+onMounted(async () => {
+  await Promise.all([loadCategories(), loadOrder()])
+})
 </script>
 
 <template>
@@ -136,16 +152,13 @@ onMounted(loadOrder)
             <form v-else @submit.prevent="updateOrder">
               <div class="row g-3">
                 <div class="col-md-3">
-                  <label class="form-label">Admin ID</label>
-                  <input v-model="form.admin_id" class="form-control" placeholder="Admin ID" />
-                  <div v-if="errors.admin_id" class="text-danger small">
-                    {{ errors.admin_id[0] }}
-                  </div>
-                </div>
-
-                <div class="col-md-3">
-                  <label class="form-label">Category ID</label>
-                  <input v-model="form.category_id" class="form-control" placeholder="Category ID" />
+                  <label class="form-label">Category</label>
+                  <select v-model="form.category_id" class="form-select">
+                    <option disabled value="">Select Category</option>
+                    <option v-for="cat in categories" :key="cat.id" :value="cat.id">
+                      {{ cat.name }}
+                    </option>
+                  </select>
                   <div v-if="errors.category_id" class="text-danger small">
                     {{ errors.category_id[0] }}
                   </div>
